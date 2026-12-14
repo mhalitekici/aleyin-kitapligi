@@ -58,7 +58,7 @@ export class LibraryScene {
       const w = host.clientWidth, h = host.clientHeight;
       if (!w || !h || (w === width && h === height)) return;
       width = w; height = h;
-      R.setSize(w, h); cam.aspect = w / h; cam.updateProjectionMatrix(); this.fitOverview();
+      R.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); this.fitOverview();
       if (this.zone && this.phase === 'shelf' && !this.wide) this.moveCam(this.zoneView(), 300);
     };
     this.ro = new ResizeObserver(resize); this.ro.observe(host); resize();
