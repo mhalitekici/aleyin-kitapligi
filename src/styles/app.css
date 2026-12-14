@@ -1,5 +1,6 @@
 ﻿dialog { border: 1px solid var(--line); border-radius: 8px; color: var(--ink); background: var(--white); padding: 0; max-height: calc(100dvh - 28px); }
 dialog::backdrop { background: #241710a8; backdrop-filter: blur(4px); }
+.in-library dialog::backdrop { background: #1b100b66; backdrop-filter: none; }
 dialog[open] { animation: card-in .26s ease both; }
 @keyframes card-in { from { opacity: 0; transform: translateY(9px); } }
 .goal-dialog { width: min(415px, calc(100% - 28px)); }

@@ -47,48 +47,8 @@
       </div>
     </section>
 
-    <section id="library" class="workspace frame" aria-labelledby="libraryTitle" hidden>
-      <div class="workspace-head">
-        <div>
-          <h1 id="libraryTitle" tabindex="-1">Kitaplığım</h1>
-          <p>Okuma hedefin ve rafına eklediğin kitaplar.</p>
-        </div>
-        <button id="addBookBtn" class="action action-primary" type="button"><span aria-hidden="true">+</span> Kitap ekle</button>
-      </div>
-
-      <section class="goal-card" aria-labelledby="goalTitle">
-        <div>
-          <h2 id="goalTitle">Okuma hedefi</h2>
-          <p id="goalSummary"></p>
-        </div>
-        <progress id="goalProgress" aria-labelledby="goalTitle" max="1" value="0"></progress>
-        <button id="changeGoalBtn" type="button" class="action action-outline" aria-haspopup="dialog">Hedefi düzenle</button>
-      </section>
-
-      <div class="workspace-tools">
-        <div class="view-switch" role="group" aria-label="Kitaplık görünümü">
-          <button type="button" id="listViewBtn" aria-pressed="true">Kitap listesi</button>
-          <button type="button" id="shelfViewBtn" aria-pressed="false">3B raf</button>
-        </div>
-        <label id="filterWrap" class="filter-label" for="statusFilter">Durum
-          <select id="statusFilter">
-            <option value="all">Tüm kitaplar</option>
-            <option value="To read">Okunacak</option>
-            <option value="Reading">Okunuyor</option>
-            <option value="Finished">Okundu</option>
-          </select>
-        </label>
-      </div>
-      <div id="listView">
-        <ul class="book-list" id="bookList" aria-label="Kitapların"></ul>
-        <div class="empty-shelf" id="emptyShelf" hidden>
-          <span aria-hidden="true">◇</span>
-          <h2 id="emptyTitle">İlk kitabını ekle</h2>
-          <p id="emptyText">Bir kitap adı ara veya bilgilerini kendin yaz.</p>
-          <button class="action action-outline" id="emptyAddBtn" type="button">Kitap ekle</button>
-        </div>
-      </div>
-      <section id="shelfView" class="shelf-view" aria-label="3B kitap rafı" hidden>
+    <section id="library" class="workspace" aria-label="Kitaplığım" hidden>
+      <div id="shelfView" class="shelf-view" aria-label="3B kitap rafı">
         <div id="stage" class="stage" aria-hidden="true"></div>
         <p id="loading" class="loading" role="status">Kitaplık açılıyor…</p>
         <div class="shelf-controls" id="shelfControls" hidden>
@@ -96,8 +56,42 @@
           <button type="button" id="viewBtn">Geniş açı</button>
           <button type="button" id="timeToggle"></button>
         </div>
-      </section>
-      <p class="storage-note">Kitapların bu tarayıcıda saklanır.</p>
+      </div>
+      <div class="shelf-toolbar">
+        <section class="goal-card" aria-label="Okuma hedefi">
+          <div class="goal-info">
+            <p id="goalSummary"></p>
+            <progress id="goalProgress" aria-label="Okuma ilerlemesi" max="1" value="0" hidden></progress>
+          </div>
+          <button id="changeGoalBtn" type="button" class="action action-outline" aria-haspopup="dialog">Hedef belirle</button>
+        </section>
+        <div class="shelf-actions">
+          <button id="booksBtn" class="action action-outline" type="button" aria-controls="listView" aria-expanded="false">Kitaplar</button>
+          <button id="addBookBtn" class="action action-primary" type="button"><span aria-hidden="true">+</span> Kitap ekle</button>
+        </div>
+      </div>
+      <aside class="book-drawer" id="listView" aria-labelledby="drawerTitle" hidden>
+        <div class="drawer-header">
+          <h2 id="drawerTitle">Kitaplar</h2>
+          <button class="icon-close" id="closeBooksBtn" type="button" aria-label="Kitapları kapat">×</button>
+        </div>
+        <label class="filter-label" for="statusFilter">Durum
+          <select id="statusFilter">
+            <option value="all">Tüm kitaplar</option>
+            <option value="To read">Okunacak</option>
+            <option value="Reading">Okunuyor</option>
+            <option value="Finished">Okundu</option>
+          </select>
+        </label>
+        <ul class="book-list" id="bookList" aria-label="Kitapların"></ul>
+        <div class="empty-shelf" id="emptyShelf" hidden>
+          <span aria-hidden="true">◇</span>
+          <h2 id="emptyTitle">İlk kitabını ekle</h2>
+          <p id="emptyText">Bir kitap adı ara veya bilgilerini kendin yaz.</p>
+          <button class="action action-outline" id="emptyAddBtn" type="button">Kitap ekle</button>
+        </div>
+        <p class="storage-note">Kitapların bu tarayıcıda saklanır.</p>
+      </aside>
     </section>
   </main>
 

@@ -31,7 +31,6 @@ function loadLibrary() {
 }
 
 let library = loadLibrary();
-let shelfSelected = false;
 let scene;
 let shelfCount = 0;
 let editor;
@@ -53,11 +52,14 @@ function persist(next, error) {
 
 function showPage(moveFocus = false) {
   const inside = location.hash === '#kitapligim';
+  document.body.classList.toggle('in-library', inside);
   $('landing').hidden = inside;
   $('library').hidden = !inside;
   $('homeLink').setAttribute('aria-current', inside ? 'false' : 'page');
   $('libraryLink').setAttribute('aria-current', inside ? 'page' : 'false');
-  if (scene) scene.paused = !inside || !shelfSelected;
+  if (scene) scene.paused = !inside;
+  if (inside && !shelfLoad) shelfLoad = startShelf();
+  if (!inside) showBooks(false);
   if (moveFocus) {
     $('icerik').focus({ preventScroll: true });
     window.scrollTo(0, 0);
@@ -68,9 +70,11 @@ function renderLibrary() {
   const entries = Object.entries(library.books);
   const completed = entries.filter(([, book]) => bookStatus(book.status) === 'Finished').length;
   const goal = library.goal;
-  $('goalSummary').textContent = goal ? `${completed} / ${goal} kitap okundu` : `${completed} kitap okundu. Bir hedef belirleyebilirsin.`;
-  $('goalProgress').max = goal || 1;
-  $('goalProgress').value = goal ? Math.min(completed, goal) : 0;
+  $('goalSummary').textContent = goal ? `${completed} / ${goal} kitap okundu` : `${completed} kitap okundu`;
+  const progress = $('goalProgress');
+  progress.hidden = !goal;
+  progress.max = goal || 1;
+  progress.value = goal ? Math.min(completed, goal) : 0;
   $('changeGoalBtn').textContent = goal ? 'Hedefi düzenle' : 'Hedef belirle';
 
   const filter = $('statusFilter').value;
@@ -150,7 +154,7 @@ function syncShelf() {
 function renderShelfControls(slot = scene?.hover) {
   if (!scene) return;
   $('hint').textContent = scene.wide ? 'Salonda gezinmek için sürükle.'
-    : slot == null ? 'Bir kitabı ya da boş yeri seç.'
+    : slot == null ? 'Kitapları açmak için rafa dokun veya tıkla.'
       : library.books[slot]?.title || `Boş yer ${slot + 1}`;
   $('viewBtn').textContent = scene.wide ? 'Rafa dön' : 'Geniş açı';
   $('timeToggle').textContent = scene.day ? 'Akşam ışığı' : 'Gün ışığı';
@@ -170,7 +174,7 @@ async function startShelf() {
     const count = targetShelfCount();
     const startingBooks = library.books;
     await room.init({ goalN: count, books: startingBooks });
-    room.paused = !shelfSelected || $('library').hidden;
+    room.paused = $('library').hidden;
     scene = room;
     shelfCount = startingBooks === library.books ? count : 0;
     syncShelf();
@@ -179,24 +183,31 @@ async function startShelf() {
     $('shelfControls').hidden = false;
   } catch (error) {
     room?.dispose();
-    $('loading').textContent = '3B raf açılamadı. Kitaplarına liste görünümünden ulaşabilirsin.';
+    $('loading').textContent = '3B raf açılamadı. Kitaplarını üstteki Kitaplar düğmesinden açabilirsin.';
     console.warn('3B raf açılamadı.', error);
   }
 }
 
 let shelfLoad;
-function showView(shelf) {
-  shelfSelected = shelf;
-  $('listView').hidden = shelf;
-  $('filterWrap').hidden = shelf;
-  $('shelfView').hidden = !shelf;
-  $('listViewBtn').setAttribute('aria-pressed', String(!shelf));
-  $('shelfViewBtn').setAttribute('aria-pressed', String(shelf));
-  if (scene) scene.paused = !shelf;
-  if (shelf && !shelfLoad) shelfLoad = startShelf();
+function showBooks(open) {
+  $('listView').hidden = !open;
+  $('booksBtn').setAttribute('aria-expanded', String(open));
 }
-$('listViewBtn').addEventListener('click', () => showView(false));
-$('shelfViewBtn').addEventListener('click', () => showView(true));
+
+function closeBooks() {
+  showBooks(false);
+  $('booksBtn').focus({ preventScroll: true });
+}
+
+$('booksBtn').addEventListener('click', () => {
+  if (!$('listView').hidden) return closeBooks();
+  showBooks(true);
+  $('closeBooksBtn').focus({ preventScroll: true });
+});
+$('closeBooksBtn').addEventListener('click', closeBooks);
+$('listView').addEventListener('keydown', event => {
+  if (event.key === 'Escape') closeBooks();
+});
 $('viewBtn').addEventListener('click', () => scene.setWide(!scene.wide));
 $('timeToggle').addEventListener('click', () => {
   const day = !scene.day;
@@ -214,8 +225,11 @@ function openBook(slot) {
     current: '', rating: 0, notes: '', tags: [], color: COLORS[slot % COLORS.length], cover: '', ...saved };
   book.status = bookStatus(book.status);
   book.tags = Array.isArray(book.tags) ? [...book.tags] : [];
-  editor = { slot, book, existing: Boolean(saved), focus: document.activeElement };
-  if (scene && shelfSelected) {
+  const active = document.activeElement;
+  const focus = $('listView').contains(active) ? $('booksBtn') : active;
+  editor = { slot, book, existing: Boolean(saved), focus };
+  showBooks(false);
+  if (scene) {
     scene.modalOpen = true;
     scene.pickSlot(slot);
   }
@@ -237,7 +251,7 @@ function resetEditor() {
     scene.modalOpen = false;
     scene.returnSlot(slot);
   }
-  const fallback = $('bookList').querySelector(`[data-book="${slot}"]`) || $('addBookBtn');
+  const fallback = $('addBookBtn');
   (focus?.isConnected && focus !== document.body ? focus : fallback).focus({ preventScroll: true });
 }
 
@@ -304,7 +318,7 @@ function renderEditor() {
           <select id="fStatus" name="status">
             ${Object.entries(STATUSES).map(([key, label]) => `<option value="${key}" ${book.status === key ? 'selected' : ''}>${label}</option>`).join('')}
           </select>
-          <details class="book-details"${existing ? ' open' : ''}>
+          <details class="book-details">
             <summary>Sayfalar, tarihler ve notlar</summary>
             <div class="detail-grid">
               <label>Okunan sayfa<input type="number" min="0" name="current" value="${escape(book.current)}"></label>

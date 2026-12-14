@@ -1,6 +1,6 @@
 ﻿# Aleyin Kitaplığı
 
-Aleyna için hazırlanmış Türkçe bir okuma günlüğü. Kitaplarını listeye veya 3B rafa ekleyebilir, okuma durumunu ve sayfalarını takip edebilir, puan ve not bırakabilirsin. Kitap araması Türkçe baskılara öncelik veren Open Library üzerinden çalışır. Kataloğa ek olarak kitap bilgilerini elle de girebilirsin.
+Aleyna için hazırlanmış Türkçe bir okuma günlüğü. Açılış sayfasından 3B kitaplığa girip raf üzerinden kitap ekleyebilir, kayıtlarını güncelleyebilir, puan ve not bırakabilirsin. Kitaplar düğmesi rafın üzerinde bir liste açar. Kitap araması Türkçe baskılara öncelik veren Open Library üzerinden çalışır. Kitap bilgilerini elle de girebilirsin.
 
 Okuma hedefi, **Okundu** durumundaki kitapları sayar. Hedef değiştiğinde kitaplar korunur. Kayıtlar aynı site adresinde ve aynı tarayıcıda saklanır. Tarayıcıdaki site verileri silinirse kayıtlar da silinir.
 
