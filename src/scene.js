@@ -18,6 +18,8 @@ export class LibraryScene {
     this.hover = null;
     this.day = false;
     this.parallax = true;
+    this.paused = false;
+    this.reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
     this.imgs = {};
   }
 
@@ -51,15 +53,19 @@ export class LibraryScene {
     this.dim = 1; this.spotI = 0; this.tweens = []; this.mouse = { x: 0, y: 0 };
     this.look = { yaw: 0, pitch: 0, ty: 0, tp: 0 };
     this.applyTime();
+    let width, height;
     const resize = () => {
       const w = host.clientWidth, h = host.clientHeight;
+      if (!w || !h || (w === width && h === height)) return;
+      width = w; height = h;
       R.setSize(w, h); cam.aspect = w / h; cam.updateProjectionMatrix(); this.fitOverview();
+      if (this.zone && this.phase === 'shelf' && !this.wide) this.moveCam(this.zoneView(), 300);
     };
     this.ro = new ResizeObserver(resize); this.ro.observe(host); resize();
     this.bindInput();
     if (goalN > 0) { this.reserve(goalN); this.phase = 'shelf'; this.focusZone(3.4); }
     else this.moveCam(this.overview, 3400);
-    const loop = (t) => { if (this.dead) return; this.raf = requestAnimationFrame(loop); this.tick(t); };
+    const loop = (t) => { if (this.dead) return; this.raf = requestAnimationFrame(loop); if (!this.paused) this.tick(t); };
     this.raf = requestAnimationFrame(loop);
   }
 
@@ -85,7 +91,7 @@ export class LibraryScene {
     R.domElement.addEventListener('pointerdown', (e) => {
       drag = { x: e.clientX, y: e.clientY, yaw: this.look.ty, pitch: this.look.tp, moved: false };
     });
-    window.addEventListener('pointerup', () => { if (drag) setTimeout(() => { drag = null; }, 0); });
+    R.domElement.addEventListener('pointerup', () => { if (drag) setTimeout(() => { drag = null; }, 0); });
     R.domElement.addEventListener('pointermove', (e) => {
       if (drag && this.wide && (e.buttons & 1)) {
         const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
@@ -502,7 +508,12 @@ export class LibraryScene {
   reserve(N) {
     this.reserved.forEach(row => { this.clearRow(row); this.fillDecor(row, row.x0 + .006, this.meshSink(row)); });
     this.reserved = []; this.slots = [];
-    if (this.plate) { this.scene.remove(this.plate); this.plate = null; }
+    if (this.plate) {
+      this.scene.remove(this.plate);
+      this.plate.material.map.dispose();
+      this.plate.material.dispose();
+      this.plate = null;
+    }
     const order = [[1, 3], [1, 2], [1, 4], [1, 1], [0, 3], [2, 3], [0, 2], [2, 2], [1, 5], [1, 0], [0, 4], [2, 4], [0, 1], [2, 1], [0, 5], [2, 5], [0, 0], [2, 0]];
     let rem = N, idx = 0, first = true;
     for (const [b, l] of order) {
@@ -530,7 +541,7 @@ export class LibraryScene {
         const gr = g.createLinearGradient(0, 0, 0, 64); gr.addColorStop(0, '#d8b878'); gr.addColorStop(1, '#9a7840');
         g.fillStyle = gr; g.fillRect(0, 0, 256, 64); g.strokeStyle = 'rgba(60,40,15,.6)'; g.lineWidth = 3; g.strokeRect(5, 5, 246, 54);
         g.fillStyle = '#3a2810'; g.font = '600 34px "Cormorant Garamond"'; g.textAlign = 'center'; g.textBaseline = 'middle';
-        g.fillText(`${N} ${N === 1 ? 'book' : 'books'}`, 128, 34);
+        g.fillText(`${N} kitap`, 128, 34);
         this.plate = this.box(.15, .026, .004, new T.MeshStandardMaterial({ map: this.tex(c), metalness: .7, roughness: .35 }), start + .085, row.y - .02, this.D + .004);
       }
       this.fillDecor(row, start + n * .04 + .008, this.meshSink(row));
@@ -558,7 +569,7 @@ export class LibraryScene {
       g.fillStyle = f.color || '#6b2a22'; g.fillRect(0, 0, 400, 540); this.noise(g, 400, 540, 9000, .08, true);
       g.strokeStyle = 'rgba(225,173,102,.6)'; g.lineWidth = 2; g.strokeRect(40, 22, 338, 496);
       g.fillStyle = '#ecd3a0'; g.font = '600 46px "Cormorant Garamond"'; g.textBaseline = 'top';
-      const words = (f.title || 'Untitled').split(' '); let line = '', y = 74;
+      const words = (f.title || 'Kitap adı').split(' '); let line = '', y = 74;
       words.forEach(wd => { const t = line ? line + ' ' + wd : wd; if (g.measureText(t).width > 290 && line) { g.fillText(line, 66, y); y += 50; line = wd; } else line = t; });
       if (line) g.fillText(line, 66, y);
       g.font = 'italic 400 24px "Lora"'; g.fillStyle = 'rgba(236,211,160,.85)'; g.fillText(f.author || '', 66, 466);
@@ -575,7 +586,7 @@ export class LibraryScene {
   applyBook(m, b) {
     const col = b.color || '#6b2a22', sp = m.material[4];
     if (sp.map) sp.map.dispose();
-    sp.map = this.spine({ color: col, title: b.title || 'Untitled', author: b.author, w: 64, h: 448 });
+    sp.map = this.spine({ color: col, title: b.title || 'Kitap adı', author: b.author, w: 64, h: 448 });
     sp.emissiveIntensity = 0; sp.needsUpdate = true;
     m.material[1].color.set(col); this.setCover(m, b);
     m.userData.filled = true;
@@ -615,7 +626,11 @@ export class LibraryScene {
     const dist = Math.max(.85, Math.max((z.h / 2 + .14) / tv, (z.w / 2 + .16) / (tv * cam.aspect)) * 1.12);
     return { pos: new T.Vector3(z.cx, z.cy + .02, this.D + dist), look: new T.Vector3(z.cx, z.cy - .03, this.D * .3) };
   }
-  tween(dur, fn, tag) { this.tweens = this.tweens.filter(t => !tag || t.tag !== tag); this.tweens.push({ t0: performance.now(), dur, fn, tag }); }
+  tween(dur, fn, tag) {
+    this.tweens = this.tweens.filter(t => !tag || t.tag !== tag);
+    if (this.reducedMotion.matches) fn(1);
+    else this.tweens.push({ t0: performance.now(), dur, fn, tag });
+  }
   ease(x) { return x < .5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2; }
   moveCam(to, dur) {
     const fp = this.camPos.clone(), fl = this.camLook.clone();

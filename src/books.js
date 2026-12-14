@@ -2,8 +2,7 @@
 // be painted onto the 3D book).
 const SEARCH = 'https://openlibrary.org/search.json';
 const FIELDS = 'key,title,author_name,author_alternative_name,cover_i,number_of_pages_median,first_publish_year,subject,editions,editions.title,editions.cover_i';
-// Prefer editions in the reader's language (tr, en, …); Open Library falls back to the edition matching the query.
-const LANG = (navigator.language || 'en').slice(0, 2);
+const LANG = 'tr';
 
 const GENRE_MATCH = [
   ['Poetry', /poe(try|ms)|şiir/i],
